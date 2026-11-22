@@ -35,6 +35,16 @@ grain). The albedo then wants lighting: lb.relight(alb, height, ...).
 
 Species are only presets for colour and figure; every number can be
 overridden by keyword.
+
+END GRAIN (end_grain, ring_widths): a sawn log end seen face-on, for rounds,
+stumps, log piles and cut beams. Rings come from a list of widths, one per
+year, so a hard year is a narrow ring where you put it. Ring-porous: the
+earlywood pore band is about the same width every year, so a narrow ring is
+nearly all pores and shows as a darker doubled line, which is how a bad year
+becomes legible on oak.
+
+    w = wood.ring_widths(100, seed=7, narrow=[(30, 0.4), (55, 0.5)])
+    alb, h, mask = wood.end_grain(U_mm, V_mm, w, seed=7, checks=3)
 """
 
 import numpy as np
@@ -190,3 +200,166 @@ def board(X, Z, species="oak", seed=0, planks=None, knots=(), wander=1.0,
         height = height - 6 * gap
 
     return np.clip(alb, 0, 1).astype(np.float32), height.astype(np.float32)
+
+
+# ── end grain ───────────────────────────────────────────────────────────────
+
+def ring_widths(years, seed=0, start=3.6, settle=1.7, tau=28.0, noise_amt=0.18,
+                narrow=(), narrow_by=0.5):
+    """A believable list of annual ring widths in mm, pith outwards.
+
+    Young trees put on wide rings and settle to a steady width as the trunk
+    gets bigger (the same wood spread round a longer circumference), so the
+    trend is a falling exponential from `start` to `settle`. Year-to-year
+    weather is `noise_amt` of jitter, a little autocorrelated, because a good
+    year leaves reserves for the next.
+
+    narrow: indices of hard years (drought, frost, defoliation). Each is cut
+    by `narrow_by`, or pass (index, factor) pairs, and the year after only
+    half recovers. Returns a float32 array, one width per year."""
+    rng = np.random.default_rng(seed + 3)
+    t = np.arange(years, dtype=np.float32)
+    w = settle + (start - settle) * np.exp(-t / tau)
+    e = rng.normal(0, 1, years).astype(np.float32)
+    for i in range(1, years):
+        e[i] = 0.45 * e[i - 1] + 0.89 * e[i]
+    w = w * (1 + noise_amt * e)
+    for item in narrow:
+        i, f = (item, narrow_by) if np.isscalar(item) else item
+        if 0 <= i < years:
+            w[i] *= f
+            if i + 1 < years:
+                w[i + 1] *= 1 - (1 - f) * 0.5
+    return np.maximum(w, 0.25).astype(np.float32)
+
+
+def end_grain(U, V, widths, seed=0, pith=(0.0, 0.0), sapwood=18, bark=12.0,
+              ew=0.55, pore=0.22, rays=0.10, checks=3, check_depth=0.45,
+              wobble=0.035, heart=(0.52, 0.36, 0.20), sap=(0.68, 0.55, 0.36),
+              bark_col=(0.27, 0.24, 0.21), saw=0.0, porous=True):
+    """A sawn log end, face-on: albedo (H, W, 3), height (H, W), mask (H, W).
+
+    U, V: the face in mm (put them through any perspective first). widths: one
+    ring width per year in mm, pith outwards (ring_widths() makes some).
+
+    What's on a ring-porous end face (oak, ash, elm):
+      * EARLYWOOD: each spring the tree opens a band of big vessels before the
+        leaves are out, so every ring starts with a row of pores you can see
+        by eye. Its width hardly changes year to year (`ew` mm): a bad year
+        cuts the LATEWOOD, so a narrow ring is nearly all pores and reads as
+        a dark doubled line. That is what makes hard years legible.
+      * LATEWOOD: dense, smooth, a touch darker in the heartwood.
+      * RAYS: oak's broad medullary rays run pith to bark as fine pale lines.
+      * HEART vs SAP: the outer `sapwood` rings are pale; inside them the
+        heartwood darkens. The bark is `bark` mm of fissured grey.
+      * CHECKS: drying cracks open radially from the bark, widest outside.
+    The outline and rings wobble together (`wobble`), as trunks are not round.
+    saw: amplitude of saw-kerf arcs in the height map (0 = sanded)."""
+    U = np.asarray(U, np.float32) - pith[0]
+    V = np.asarray(V, np.float32) - pith[1]
+    s = seed * 131
+    widths = np.asarray(widths, np.float32)
+    edges = np.concatenate([[0.0], np.cumsum(widths)]).astype(np.float32)
+    R_wood = float(edges[-1])
+    r = np.sqrt(U * U + V * V)
+    th = np.arctan2(V, U)
+    cx, cy = np.cos(th), np.sin(th)
+    # one lumpy shape for the whole trunk, growing with radius
+    lump = (noise.fbm(cx * 60, cy * 60, 45, s + 1, octaves=3) - 0.5) * 2
+    lump2 = (noise.fbm(cx * 25 + r * 0.004, cy * 25, 30, s + 2, octaves=2) - 0.5) * 2
+    rr = r / (1 + wobble * (lump + 0.4 * lump2 * np.clip(r / R_wood, 0, 1)))
+    # small ring-by-ring waver so rings are not traced from one template
+    rr = rr + 0.25 * (noise.fbm(U, V, 6.0, s + 3, octaves=2) - 0.5)
+    # rings drift against each other: a lobe that grows for a decade on one
+    # side and gives it back later, so no two neighbouring rings are traced
+    # from the same template (a blind reader: 'a vinyl record')
+    drift = noise.fbm(cx * 3 + r * 0.035, cy * 3 - r * 0.02, 1.0, s + 10, octaves=3) - 0.5
+    rr = rr + 2.2 * drift * np.clip(r / 25.0, 0, 1)
+
+    i = np.clip(np.searchsorted(edges, rr) - 1, 0, len(widths) - 1)
+    w = widths[i]
+    f = (rr - edges[i]) / w                         # 0..1 across this ring
+    e_frac = np.clip(ew / w, 0.08, 0.92)
+    early = f < e_frac
+    # latewood darkens towards the end of the ring
+    late_t = np.clip((f - e_frac) / np.maximum(1 - e_frac, 1e-3), 0, 1)
+
+    heart = np.array(heart, np.float32)
+    sapc = np.array(sap, np.float32)
+    ring_from_out = len(widths) - 1 - i
+    is_sap = _sstep(sapwood - 3.0, sapwood + 3.0, ring_from_out.astype(np.float32) + 0.0 * r)
+    is_sap = 1 - is_sap
+    base = heart + (sapc - heart) * is_sap[..., None]
+    # heartwood darkens slightly inwards from the boundary, the pith zone mellow
+    base = base * (1 - 0.08 * np.clip(1 - rr / R_wood, 0, 1))[..., None] ** 1.0
+    tone = 1.0 + 0.10 * (early * 1.0) - 0.10 * late_t ** 2
+    tone = tone + 0.10 * (noise.fbm(U * 0.3, V * 0.3, 40, s + 4, octaves=3) - 0.5)
+    alb = base * tone[..., None]
+    height = 0.15 * late_t
+
+    # pores in the earlywood band. Most are smaller than a pixel at any
+    # sensible scale, so the band is first darkened as an AREA (vessels are
+    # roughly 40% of earlywood by area), then the biggest ones at the very
+    # start of the ring are drawn as holes for texture where they resolve.
+    pz = np.clip(1 - f / e_frac, 0, 1) * early
+    band = early * (0.55 + 0.45 * pz)
+    alb = alb * (1 - 0.46 * band)[..., None]
+    height = height - 0.5 * band
+    if porous:
+        f1, f2, ids = noise.worley(U, V, pore * 2.6, s + 5, jitter=0.85)
+        rnd = noise.cellrand(ids, 3)
+        size = pore * (0.6 + 0.8 * rnd) * (0.5 + 0.5 * pz)
+        hole = _sstep(size, size * 0.55, f1) * (pz > 0.35)
+        alb = alb * (1 - 0.6 * hole)[..., None]
+        height = height - 1.0 * hole
+
+    # medullary rays: long and thin along the radius
+    if rays:
+        arc = th * np.maximum(r, 1.0)
+        rayf = noise.streak(arc, r, np.pi / 2, 26.0, 0.5, s + 6, octaves=2)
+        ray = _sstep(0.68, 0.75, rayf)
+        ray = ray * _sstep(2.0, 6.0, r)
+        alb = alb * (1 + rays * ray)[..., None]
+        height = height + 0.4 * ray
+
+    # pith: a small dark star
+    pithm = _sstep(1.6, 0.5, r)
+    alb = alb * (1 - 0.5 * pithm)[..., None]
+
+    # bark: inner bark a thin rusty line, then fissured plates
+    bark_col = np.array(bark_col, np.float32)
+    rb = rr - R_wood
+    inner = _sstep(-0.2, 0.3, rb) * _sstep(2.0, 1.4, rb)
+    plates = noise.fbm(th * R_wood * 0.6, rb * 0.5, 14.0, s + 7, octaves=3)
+    fiss = noise.ridged(th * R_wood * 0.7, rb * 0.3, 6.0, s + 8, octaves=3)
+    depth_b = bark * (0.30 + 1.0 * noise.fbm(th * R_wood, 0 * rb, 34.0, s + 9, octaves=3)) * (1 - 0.25 * _sstep(0.6, 0.85, noise.ridged(th * R_wood, 0 * rb, 16.0, s + 8, octaves=2)))
+    in_bark = _sstep(0.0, 0.4, rb)
+    bcol = bark_col * (0.75 + 0.5 * plates)[..., None] * (1 - 0.55 * _sstep(0.55, 0.85, fiss))[..., None]
+    bcol = bcol + (np.array((0.42, 0.22, 0.12), np.float32) - bcol) * inner[..., None]
+    alb = alb + (bcol - alb) * in_bark[..., None]
+    height = height * (1 - in_bark) + (1.5 * plates - 1.5 * _sstep(0.55, 0.85, fiss)) * in_bark
+    outline = rb - depth_b
+    mask = _sstep(0.4, -0.4, outline)
+
+    # checks: radial cracks from the outside in, widest at the bark
+    if checks:
+        rng = np.random.default_rng(seed + 23)
+        crack = np.zeros(U.shape, np.float32)
+        for k in range(int(checks)):
+            a0 = rng.uniform(-np.pi, np.pi)
+            reach = R_wood * (1 - rng.uniform(0.6, 1.0) * check_depth)
+            wmax = rng.uniform(0.9, 2.2)
+            wander = 0.05 * (noise.fbm(r * 0.15, 0 * r + k * 9.0, 4.0, s + 30 + k, octaves=3) - 0.5)
+            d_ang = np.angle(np.exp(1j * (th - a0 - wander)))
+            dist = np.abs(d_ang) * np.maximum(r, 1.0)
+            u = np.clip((rr - reach) / max(R_wood + bark - reach, 1.0), 0, 1)
+            width = wmax * u ** 0.9
+            crack = np.maximum(crack, _sstep(1.0, 0.3, dist / np.maximum(width, 0.05)) * (u > 0.0))
+        alb = alb * (1 - 0.88 * crack)[..., None]
+        height = height - 6 * crack
+
+    if saw:
+        kerf = np.sin((U * 0.9 + 0.0004 * V * V) * 1.3) * 0.5 + 0.5
+        height = height + saw * kerf * (1 - in_bark)
+
+    return np.clip(alb, 0, 1).astype(np.float32), height.astype(np.float32), mask.astype(np.float32)
