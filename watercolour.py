@@ -37,7 +37,7 @@ class Wash:
 
     # ── laying paint down ───────────────────────────────────────────────────
 
-    def lay(self, draw, wetness=1.0, load=1.0):
+    def lay(self, draw, wetness=1.0, load=1.0, mottle=1.0, drift=26.0):
         """
         `draw` is a function taking a scratch Canvas and marking on it — so the
         whole brush library (tips, stamping, bristle, scatter) can describe the
@@ -55,14 +55,20 @@ class Wash:
         #
         # Two scales of unevenness, because that is what it looks like: broad
         # drifts across the whole wash, and a finer mottle within them.
+        #
+        # `mottle` scales both, `drift` is the size of the broad drifts in px.
+        # The defaults suit small washes; a big flat area (a sky, a dune face)
+        # at the defaults comes out LEOPARD-SPOTTED (28 Nov 2026): wants
+        # mottle ~0.3 and drift ~120 or more, the drifts as big as the brush.
         if self._mottle is None:
             rng = np.random.default_rng(self._seed)
             n = rng.random((self.h, self.w)).astype(np.float32)
-            broad = lb.blur(n[..., None], 26, passes=2)[..., 0]
+            broad = lb.blur(n[..., None], float(drift), passes=2)[..., 0]
             fine = lb.blur(n[..., None], 5, passes=2)[..., 0]
             broad = (broad - broad.mean()) / max(1e-5, broad.std())
             fine = (fine - fine.mean()) / max(1e-5, fine.std())
-            self._mottle = np.clip(1.0 + 0.52 * broad + 0.30 * fine, 0.12, 2.2).astype(np.float32)
+            m = float(mottle)
+            self._mottle = np.clip(1.0 + 0.52 * m * broad + 0.30 * m * fine, 0.12, 2.2).astype(np.float32)
 
         self.pigment += mask * float(load) * self._mottle
         self.water = np.maximum(self.water, mask * float(wetness))
