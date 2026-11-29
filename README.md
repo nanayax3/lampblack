@@ -345,6 +345,36 @@ The trilogy: `pine_in_its_own_soot.py`, `bamboo_bends.py`, `plum_in_snow.py`. On
 
 ---
 
+## 4a. Suminagashi
+
+`suminagashi.py` is floating ink: sumi touched to still water, a resin brush pushing it
+into rings, a breath across the bath, paper laid on top. Written 29 Nov 2026. It has no
+canvas of its own: it computes the film on the water and hands it to a `sumi.Sheet`.
+
+```python
+import suminagashi as sn, sumi
+b = sn.Bath(w, h, ss=2, seed=3)
+b.rings(560, 720, pairs=24, r_ink=40, r_clear=52, ink=0.5, ink_vary=0.6)
+b.breath(-80, 1000, angle=-0.28, strength=520, width=190, length=1500)
+b.swirl(1100, 520, turn=1.9, core=230)
+dens = b.surface(rim=0.35)
+s = sumi.Sheet(w, h)
+sn.transfer(s, dens, ground=0.035, bubbles=[(1010, 560, 15, 10)], hesitate=(470, 0.14))
+img = s.render(stick="pine")
+```
+
+The drop is Aubrey Jaffer's (Lu, Jaffer & Jin, *Mathematical Marbling*, 2012): the film is
+an incompressible 2D fluid, so a new drop of radius r at C moves every point outward by
+`C + (P-C)·sqrt(1 + r²/|P-C|²)`, and old rings keep their area and get thinner. It's
+solved backwards per pixel, last operation first, so nothing is rasterised until the end.
+Breaths and eddies are stream functions (divergence-free by construction) undone by
+stepping back along them. Slow: ~3 min at 1500×1050 with ss=2, mostly the flows.
+
+What made it stop looking like a contour plot: big touches with more clear water between
+(small drops pushed far go sub-pixel and turn to grey hatching); centres dropped into each
+other's rings so they collide; and `rim`, the film piling up at its front, without which
+every band is a flat tube.
+
 ## 4b. Riso
 
 `riso.py` is a stencil duplicator, simulated rather than imitated — the fifth module,
