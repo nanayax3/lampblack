@@ -375,6 +375,38 @@ What made it stop looking like a contour plot: big touches with more clear water
 other's rings so they collide; and `rim`, the film piling up at its front, without which
 every band is a flat tube.
 
+## 4a2. Cyanotype
+
+`cyanotype.py` is a sunprint (Herschel, 1842): paper brushed with an iron(III) salt and
+potassium ferricyanide, things laid on it, sun, a wash. Written 2 Dec 2026. A photogram
+keeps nothing of an object but how much light it stops, so every object is just
+`(block, height)`: block is the fraction of light it stops (1 opaque, ~0.5 a feather
+vane or a slip of paper), height is how far it stands off the paper, which is what
+softens its shadow.
+
+```python
+import cyanotype as cy
+s = cy.Sheet(w, h, seed=3)
+s.brush_coat((95, 120, w - 95, h - 115), strokes=8, angle=0.03, dry=0.6)
+s.lay(cup_mask, height=60)            # lifted: soft-edged under the sky
+s.lay(feather_block, height=1.5)      # flat and translucent: a crisp half-tone
+s.expose(minutes=10, sun=(0.3, 0.22), sun_share=0.6, sky_spread=0.25)
+img = s.develop(k=0.22, underwash=0.05, runs=0.10, oxidised=1.0)
+```
+
+The light under a lifted object is two shadows mixed: the sky's (a blur of the outline,
+radius `height * sky_spread`) and the sun's (offset by `height * sun`, barely blurred).
+Density saturates, `1 - exp(-k * dose)`, which is the real trap of the medium: overexpose
+and the half-tones fill in long before the open ground gets any bluer. Then the coat
+(brush strokes, dry-brush ends, pooling where the brush set down), a fibre warp so no edge
+is a vector edge, wash runs down the tilted sheet, a yellow stain where underwashed, and
+`oxidised` from the paler, greener fresh-washed blue to the deep one.
+
+What fixed it: strokes that overlap (bristle gaps only at a stroke's edges and dry end, or
+the coat is a stripe pattern); translucent things at 0.5-0.8, not 0.3 (at 0.3 a feather
+vane vanishes into the ground); `sky_spread` ~0.25, not 0.5 (a cup at 0.5 is a ghost).
+Not done: bronzing is a stub; no second coat; no negatives (a contact print from a film).
+
 ## 4b. Riso
 
 `riso.py` is a stencil duplicator, simulated rather than imitated — the fifth module,
