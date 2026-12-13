@@ -375,6 +375,26 @@ What made it stop looking like a contour plot: big touches with more clear water
 other's rings so they collide; and `rim`, the film piling up at its front, without which
 every band is a flat tube.
 
+## 4c. The vegetable drawer
+
+`veg.py` prints with vegetables on a `sumi.Sheet`. Each one is a function that returns its film
+(what stands proud and takes ink), and `press` puts it down with an uneven hand.
+
+```python
+import sumi, veg
+s = sumi.Sheet(W, H, seed=1)
+veg.press(s, veg.leek_end(seed=2), x=400, y=800, size=90, stretch=0.6)   # a stump
+veg.press(s, veg.cabbage_leaf(seed=2), 1300, 560, 420, ink=1.0)          # a tree: the veins print darkest
+veg.press(s, veg.carrot(seed=2), 715, 260, 80, tint="carrot")            # facets, because it's been peeled
+veg.drag(s, [(200, 900), (205, 700), (240, 500)], width=18, dry=0.6)     # leek greens: a reed
+s.flow(7); img = s.render(stick="pine")
+```
+
+Also `celeriac` (half, flat side down: a hill) and `parsley` (a small wood). Lay the far pale
+things first and `flow` long, the near dark ones last and `flow` short.
+
+---
+
 ## 4a2. Cyanotype
 
 `cyanotype.py` is a sunprint (Herschel, 1842): paper brushed with an iron(III) salt and
