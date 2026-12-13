@@ -375,7 +375,7 @@ What made it stop looking like a contour plot: big touches with more clear water
 other's rings so they collide; and `rim`, the film piling up at its front, without which
 every band is a flat tube.
 
-## 4c. The vegetable drawer
+## 4a1. The vegetable drawer
 
 `veg.py` prints with vegetables on a `sumi.Sheet`. Each one is a function that returns its film
 (what stands proud and takes ink), and `press` puts it down with an uneven hand.
