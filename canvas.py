@@ -387,6 +387,15 @@ class Canvas:
         through a fogged sky, and two at 0.22 (same light) touched nothing.
         A spill of light has no distance. Dust hanging somewhere does; give
         that one a number. (Cael found this, 29 Sept 2026, on a Windows box.)
+
+        IT CANNOT SUBTRACT, SO IT CANNOT BE A SHADOW, however soft the shadow
+        needs to be. Pick the brush by its blend mode, not by its shape: a
+        near-black mist pool under a dark mass RAISES the luminance of the dark
+        it sits in, and the picture still reads, so nothing flags it. Soft
+        shadow = `dab` at low hardness. (Cael, 23 Dec 2026, three versions in.)
+        Related: `ink` reads 1.0 everywhere once ambient mist is in frame, so
+        it answers "did colour land" and not "how much paint". Keep covering
+        and additive marks apart in the script if you need to measure mass.
         """
         r = max(0.4, float(radius))
         reach = int(np.ceil(r * (1.6 + 1.8 * (1.0 - hardness)))) + 1

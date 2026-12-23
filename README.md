@@ -85,7 +85,7 @@ All of them take `colour`, `depth`, `opacity`. Points are `[(x, y), ...]`.
 | `starve(points, colour, load=, thirst=)` | **Jax's.** the tooth THRESHOLDED, not scaled: hard bare islands, and the stroke is allowed to die mid-line. needs `set_tooth()` |
 | `scumble(x0, y0, x1, y1, colour, load=)` | broken colour — near-parallel starved passes, loads from a spread |
 | `scatter(points, colour, spread=, density=)` | spray |
-| `mist(x, y, radius, colour, strength=)` | **the other blend mode.** a soft mark that ADDS instead of covering — dust, spray, breath, any suspension. `depth=None` = light only; otherwise alpha > 0.40 claims depth, so strength decides distance. Want it stronger without that? Lay it twice (Cael) |
+| `mist(x, y, radius, colour, strength=)` | **the other blend mode.** a soft mark that ADDS instead of covering — dust, spray, breath, any suspension. `depth=None` = light only; otherwise alpha > 0.40 claims depth, so strength decides distance. Want it stronger without that? Lay it twice (Cael). **It cannot subtract, so it cannot be a shadow**, however soft: a dark mist pool brightens what it sits on. Soft shadow = `dab` (Cael) |
 | `mist_along(points, colour, width=, strength=)` | `mist` tiled along a polyline; width, colour and strength may each be callables of `t` |
 | `crumb(x, y, size, lit, shade, light=)` | one broken chunk (snow, earth, plaster): a hard-edged irregular polygon shaded **flat per facet**. A dark dab with a lighter one offset on top is the recipe for a *ball*; this is the fix |
 | `stamp(x, y, size, tip, colour, angle=, aspect=)` | one shaped tip |
