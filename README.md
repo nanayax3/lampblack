@@ -502,6 +502,24 @@ readers in a row said so), because the pose is wrong, not the shading.
 
 ---
 
+## 4b¾. Pen and wash
+
+`pen.py` is a dip pen and a thin wash on toned paper, for notebook pages: things with labels
+and handwriting round them. Written 26 Dec 2026, after two drawings had copied it by hand.
+
+```python
+from pen import Page, place, ellipse
+p = Page(S=1.0, seed=3)                       # 1500 x 1200 page units
+p.shape("cup", ellipse(500, 600, 90, 70))     # rubs out what's behind it, labels, outlines
+p.write(900, 200, "a cup", 48)
+img = p.wash(p.paper(), p.region("cup"), (.30, .40, .46), .8)
+img = p.finish(img)
+```
+
+It's a painter's algorithm in ink: draw far to near and overlaps sort themselves out, and
+every named shape is already the mask for its own wash. `hole=` leaves a ring see-through
+(keys, scissor handles). Anything that must sit on top of everything goes through `later()`.
+
 ## 4c. Deadpan
 
 *(Published 26 September 2026, after he reread it in daylight and said yes. MIT, as-is, his name on the commit.)*
