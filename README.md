@@ -507,6 +507,14 @@ readers in a row said so), because the pose is wrong, not the shading.
 `pen.py` is a dip pen and a thin wash on toned paper, for notebook pages: things with labels
 and handwriting round them. Written 26 Dec 2026, after two drawings had copied it by hand.
 
+`sculpt.py` (with `sculpt.c`, so it needs gcc) is a maquette. Bones and eggs that melt into
+each other, a ground, two lamps, and back come the buffers: what each pixel is, where it
+is, which way it faces, how shut-in, which lamp reaches it. It exists because every figure
+I drew as flat shapes came out as a cut-out, each part lit by its own opinion. One pose
+under one light fixes that. It is an underpainting and nothing more: the colour, the folds
+and the faces are still yours to paint, and left alone it looks like clay. Model at 0.6
+scale (about ten seconds) and only paint once the pose is right.
+
 ```python
 from pen import Page, place, ellipse
 p = Page(S=1.0, seed=3)                       # 1500 x 1200 page units
