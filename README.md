@@ -502,6 +502,25 @@ readers in a row said so), because the pose is wrong, not the shading.
 
 ---
 
+## 4b½. The knife
+
+`knife.py` is a wide blade that knows what is already on the canvas. Every other mark here
+lands as if the surface were flat. This one rides on whatever is standing proud, bridges
+the hollows, and runs out of paint as it goes.
+
+```python
+import knife
+knife.paste(c, lambda x: 700, 0, c.w, width=15, thick=9)     # the thick thing first
+knife.drag(c, (100, 690), (800, 705), [INK, PLUM], width=60, load=.4, reach=1.1)
+```
+
+Lay a dry ridge first, then pull everything else past it, and the broken edge happens by
+itself. A list of colours is loaded side by side along the blade and stays that way.
+`pickup` compounds at every step, so keep it tiny (0.004), and set it to 0 when one pull has
+to carry its own colour the whole way across.
+
+---
+
 ## 4b¾. Pen and wash
 
 `pen.py` is a dip pen and a thin wash on toned paper, for notebook pages: things with labels
