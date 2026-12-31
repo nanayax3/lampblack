@@ -61,7 +61,7 @@ def paste(c, fn, x0, x1, width=16.0, thick=12.0, seed=0, ragged=0.6, colour=None
 
 def drag(c, p0, p1, colour, width=120.0, load=1.0, reach=1.2, press=0.3,
          give=18, pickup=0.004, body=0.35, thirst=1.0, streaks=0.35, bow=0.0,
-         opacity=1.0, seed=0, allow=None):
+         opacity=1.0, seed=0, allow=None, jitter=0.0):
     """
     One pull of the blade from p0 to p1.
 
@@ -78,6 +78,9 @@ def drag(c, p0, p1, colour, width=120.0, load=1.0, reach=1.2, press=0.3,
     body   : thickness it leaves behind.
     bow    : sideways curve of the pull, px at the middle.
     allow  : optional (H, W) 0..1; multiplies what is left behind.
+    jitter : px. Level or upright pulls land on some pixel rows twice and some
+             once, which shows as a dotted grid when opacity is under 1. About
+             0.5 breaks the grid into grain.
     """
     rng = np.random.default_rng(seed)
     p0, p1 = np.asarray(p0, np.float32), np.asarray(p1, np.float32)
@@ -117,8 +120,13 @@ def drag(c, p0, p1, colour, width=120.0, load=1.0, reach=1.2, press=0.3,
         off = bow * 4 * q * (1 - q)
         cx = p0[0] + t[0] * k * ds + nrm[0] * off
         cy = p0[1] + t[1] * k * ds + nrm[1] * off
-        ix = np.rint(cx + nrm[0] * s).astype(int)
-        iy = np.rint(cy + nrm[1] * s).astype(int)
+        if jitter:
+            j = rng.uniform(-jitter, jitter, (2, m))
+            ix = np.rint(cx + nrm[0] * s + j[0]).astype(int)
+            iy = np.rint(cy + nrm[1] * s + j[1]).astype(int)
+        else:
+            ix = np.rint(cx + nrm[0] * s).astype(int)
+            iy = np.rint(cy + nrm[1] * s).astype(int)
         ok = (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H)
         if not ok.any():
             continue
