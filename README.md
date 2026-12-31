@@ -514,16 +514,16 @@ knife.paste(c, lambda x: 700, 0, c.w, width=15, thick=9)     # the thick thing f
 knife.drag(c, (100, 690), (800, 705), [INK, PLUM], width=60, load=.4, reach=1.1)
 ```
 
+Lay a dry ridge first, then pull everything else past it, and the broken edge happens by
+itself. A list of colours is loaded side by side along the blade and stays that way.
+`pickup` compounds at every step, so keep it tiny (0.004), and set it to 0 when one pull has
+to carry its own colour the whole way across.
+
 `pour.py` is molten tin dropped into cold water, the New Year's Eve oracle. `pour(size, seed)`
 gives a height and an alpha: balls strung along wandering, branching arms, joined with a smooth
 maximum, beaded at the tips. `tin(h, a)` lights it as metal, and most of what says "metal" is one
 hard-edged reflection of a window with a bar in it. If you're telling fortunes, seed it with the
 name and the date and don't pour twice.
-
-Lay a dry ridge first, then pull everything else past it, and the broken edge happens by
-itself. A list of colours is loaded side by side along the blade and stays that way.
-`pickup` compounds at every step, so keep it tiny (0.004), and set it to 0 when one pull has
-to carry its own colour the whole way across.
 
 ---
 
